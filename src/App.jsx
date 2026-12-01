@@ -1,6 +1,7 @@
 import { useMemo, useRef, useEffect, useState  } from 'react'
 import { Link } from 'react-router-dom'
 import mar from './assets/mar.jpg'
+import { supabase } from './supabaseClient' // la conexión a Supabase
 
 
 const GLIFOS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'].map((g) => g + '\uFE0E')
@@ -12,6 +13,25 @@ function App() {
   const cx = 200, cy = 200
   const [mostrar, setMostrar] = useState(false)
   const resultadoRef = useRef(null)
+
+    // --- sesión del usuario ---
+  const [sesion, setSesion] = useState(null) // guarda la sesión activa, o null si no hay nadie logueado
+
+  useEffect(() => {
+    // al cargar la página, pregunta si ya hay una sesión abierta
+    supabase.auth.getSession().then(({ data }) => setSesion(data.session))
+    // queda escuchando cambios (cuando alguien entra o sale)
+    const { data: sub } = supabase.auth.onAuthStateChange((_evento, nuevaSesion) => {
+      setSesion(nuevaSesion)
+    })
+    // al desmontar el componente, corta esa escucha para no dejar basura
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  // cierra la sesión del usuario
+  async function cerrarSesion() {
+    await supabase.auth.signOut()
+  }
 
   const radios = useMemo(() =>
     Array.from({ length: 12 }, (_, i) => {
@@ -92,10 +112,16 @@ function App() {
 
       
         <nav className="mt-2 flex items-center justify-end gap-3 font-['Inter'] uppercase tracking-[2px]">
-          <span className="cursor-pointer rounded-full border border-[#111111] px-5 py-2 text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Inicio</span>
-          <span className="cursor-pointer rounded-full border border-[#111111] px-5 py-2 text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Signos</span>
-          <span className="cursor-pointer rounded-full border border-[#111111] px-5 py-2 text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Diario</span>
-          <Link to="/ingreso" className="cursor-pointer rounded-full border border-[#111111] px-5 py-2 text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Ingresar</Link>
+          <span className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Inicio</span>
+          <span className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Signos</span>
+          <span className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Diario</span>
+                    {sesion ? (
+            // si hay sesión: botón para cerrar sesión
+            <button onClick={cerrarSesion} className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold uppercase transition hover:bg-[#111111] hover:text-[#e7e4da]">Cerrar sesión</button>
+          ) : (
+            // si no hay sesión: link a la página de ingreso
+            <Link to="/ingreso" className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Ingresar</Link>
+          )}
         </nav>
         
 
@@ -134,23 +160,36 @@ function App() {
           </div>
           <button type="submit" className="bg-[#111111] px-7 py-[13px] font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">ver mi carta</button>
         </form>
-              {mostrar && (
+                {mostrar && (
           <div ref={resultadoRef} className="mt-8 w-full max-w-[560px] self-center border-2 border-[#111111] bg-white/45 p-6 text-left backdrop-blur-sm">
+            {/* título del adelanto */}
             <div className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[2px] text-[#111111]">Adelanto de tu carta</div>
+
+            {/* parte visible para cualquiera (el adelanto gratis) */}
             <p className="mt-3 font-['EB_Garamond'] text-[17px] leading-relaxed text-[#111111]">
               El Sol en tu signo marca tu esencia y cómo te mostrás al mundo. La Luna al momento de tu nacimiento habla de tu mundo emocional, y el ascendente define la primera impresión que dejás. Estos tres puntos son el corazón de tu carta.
             </p>
-            <div className="relative mt-5 overflow-hidden border border-[#111111]/40">
-              <p className="select-none p-5 font-['EB_Garamond'] text-[16px] leading-relaxed text-[#111111] blur-[5px]">
+
+            {sesion ? (
+              // con sesión: se muestra el resto de la carta, sin bloqueo
+              <p className="mt-5 font-['EB_Garamond'] text-[16px] leading-relaxed text-[#111111]">
                 Tu ascendente revela el filtro con el que ves la vida. Venus y Marte describen cómo amás y cómo actuás. La casa dominante concentra la energía de este período y marca hacia dónde conviene mover tu atención.
               </p>
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#e7e4da]/40 backdrop-blur-[2px]">
-                <div className="font-['Inter'] text-[11px] font-semibold uppercase tracking-[2px] text-[#111111]">Carta completa</div>
-                <Link to="/ingreso" className="bg-[#111111] px-6 py-3 font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">Ingresar para ver más</Link>
+            ) : (
+              // sin sesión: la parte de abajo queda borrosa, con el candado para ingresar
+              <div className="relative mt-5 overflow-hidden border border-[#111111]/40">
+                <p className="select-none p-5 font-['EB_Garamond'] text-[16px] leading-relaxed text-[#111111] blur-[5px]">
+                  Tu ascendente revela el filtro con el que ves la vida. Venus y Marte describen cómo amás y cómo actuás. La casa dominante concentra la energía de este período y marca hacia dónde conviene mover tu atención.
+                </p>
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#e7e4da]/40 backdrop-blur-[2px]">
+                  <div className="font-['Inter'] text-[11px] font-semibold uppercase tracking-[2px] text-[#111111]">Carta completa</div>
+                  <Link to="/ingreso" className="bg-[#111111] px-6 py-3 font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">Ingresar para ver más</Link>
+                </div>
               </div>
-            </div>
+            )}
           </div>
-        )}  
+        )}
+ 
       </div>
     </div>
   )
