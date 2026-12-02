@@ -11,7 +11,76 @@ function App() {
   const rotRef = useRef(null)
   const starRefs = useRef([])
   const cx = 200, cy = 200
-  const [mostrar, setMostrar] = useState(false)
+  const [mostrar, setMostrar] = useState(false)  // datos que el usuario escribe en el formulario
+  const [fecha, setFecha] = useState('')
+  const [hora, setHora] = useState('')
+  const [lugar, setLugar] = useState('')
+  // texto de la carta que devuelve la función + si está cargando
+  const [secciones, setSecciones] = useState([])   // los 3 capítulos de la carta
+  const [indice, setIndice] = useState(0)          // capítulo que se está viendo
+  const [cargando, setCargando] = useState(false)
+  const [aviso, setAviso] = useState('')   // mensaje cuando falta completar algo
+    // --- Datos extra y buscador de ciudad ---
+  const hoy = new Date().toISOString().split('T')[0]   // fecha de hoy, para topar el calendario
+  const [sexo, setSexo] = useState('')  // sexo del usuario
+  const [coords, setCoords] = useState(null)           // coordenadas de la ciudad elegida {lat, lon}
+  const [sugerencias, setSugerencias] = useState([])   // resultados del buscador
+  const omitirBusqueda = useRef(false)                 // evita re-buscar justo después de elegir
+
+  // Cada vez que cambia el texto del lugar, buscamos ciudades (con un pequeño retraso)
+  useEffect(() => {
+    if (omitirBusqueda.current) { omitirBusqueda.current = false; return }
+    if (lugar.trim().length < 3) { setSugerencias([]); return }   // muy poco texto: no buscamos
+    // esperamos 400ms desde la última tecla antes de consultar (debounce)
+    const id = setTimeout(async () => {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(lugar)}`
+      const res = await fetch(url)
+      const data = await res.json()
+      setSugerencias(data)
+    }, 400)
+    return () => clearTimeout(id)   // si sigue tecleando, cancelamos la búsqueda anterior
+  }, [lugar])
+
+  // Cuando el usuario elige una ciudad de la lista
+  function elegirCiudad(s) {
+    omitirBusqueda.current = true           // para que no dispare otra búsqueda
+    setLugar(s.display_name)                // ponemos el nombre completo en el campo
+    setCoords({ lat: s.lat, lon: s.lon })   // guardamos las coordenadas exactas
+    setSugerencias([])                      // cerramos la lista
+  }
+
+    async function pedirCarta(e) {
+    e.preventDefault()
+    setAviso('')
+
+    if (!fecha) { setAviso('Completá tu fecha de nacimiento'); return }
+    if (fecha > hoy) { setAviso('La fecha de nacimiento no puede ser futura'); return }
+    if (fecha < '1900-01-01') { setAviso('Ingresá una fecha de nacimiento válida'); return }
+    if (!hora) { setAviso('Completá tu hora de nacimiento'); return }
+    if (!sexo) { setAviso('Elegí una opción en Sexo'); return }
+    if (!coords) { setAviso('Elegí tu ciudad de la lista que aparece al escribirla'); return }
+
+    setMostrar(true)
+    if (!sesion) return
+
+    setCargando(true)
+    setSecciones([])
+    setIndice(0)
+    const { data, error } = await supabase.functions.invoke('carta', {
+      body: { fecha, hora, lugar, sexo, lat: coords.lat, lon: coords.lon },
+    })
+    setCargando(false)
+
+    if (error || !data?.secciones?.length) {
+      console.log('ERROR CARTA:', error, data)
+      setAviso('No se pudo generar la carta. Probá de nuevo en un momento.')
+      return
+    }
+    setSecciones(data.secciones)   // guardamos los capítulos
+  }
+
+
+
   const resultadoRef = useRef(null)
 
     // --- sesión del usuario ---
@@ -146,49 +215,108 @@ function App() {
         <div className="mt-5 flex flex-wrap justify-center gap-2 text-[26px] md:gap-[18px]">
           {GLIFOS.map((g, i) => (<span key={i} className="cursor-pointer transition hover:-translate-y-0.5 hover:opacity-50">{g}</span>))}
         </div>
-
-          <form onSubmit={(e) => { e.preventDefault(); setMostrar(true) }} className="mt-7 flex flex-col items-center gap-3">
-          <div className="flex flex-wrap items-end justify-center gap-3">
-            <label className="flex flex-col gap-1 text-left">
-              <span className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[2px]">Fecha de nacimiento</span>
-              <input type="date" className="border-2 border-[#111111] bg-white/45 px-[18px] py-3 font-['EB_Garamond'] text-[15px] font-medium text-[#111111]" />
+                  
+        <form onSubmit={pedirCarta} className="mt-8 flex w-full max-w-[440px] flex-col items-stretch gap-5 self-center">
+            <label className="flex flex-col gap-2 text-left">
+              <span className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">Fecha de nacimiento</span>
+              <input type="date" max={hoy} value={fecha} onChange={(e) => setFecha(e.target.value)} className="w-full border-2 border-[#111111] bg-white/45 px-5 py-4 font-['EB_Garamond'] text-[22px] font-medium text-[#111111]" />
             </label>
-            <label className="flex flex-col gap-1 text-left">
-              <span className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[2px]">Hora</span>
-              <input type="time" className="border-2 border-[#111111] bg-white/45 px-[18px] py-3 font-['EB_Garamond'] text-[15px] font-medium text-[#111111]" />
+
+            <label className="flex flex-col gap-2 text-left">
+              <span className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">Hora</span>
+              <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="w-full border-2 border-[#111111] bg-white/45 px-5 py-4 font-['EB_Garamond'] text-[22px] font-medium text-[#111111]" />
             </label>
-          </div>
-          <button type="submit" className="bg-[#111111] px-7 py-[13px] font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">ver mi carta</button>
-        </form>
-                {mostrar && (
-          <div ref={resultadoRef} className="mt-8 w-full max-w-[560px] self-center border-2 border-[#111111] bg-white/45 p-6 text-left backdrop-blur-sm">
-            {/* título del adelanto */}
-            <div className="font-['Inter'] text-[10px] font-semibold uppercase tracking-[2px] text-[#111111]">Adelanto de tu carta</div>
 
-            {/* parte visible para cualquiera (el adelanto gratis) */}
-            <p className="mt-3 font-['EB_Garamond'] text-[17px] leading-relaxed text-[#111111]">
-              El Sol en tu signo marca tu esencia y cómo te mostrás al mundo. La Luna al momento de tu nacimiento habla de tu mundo emocional, y el ascendente define la primera impresión que dejás. Estos tres puntos son el corazón de tu carta.
-            </p>
+            <label className="flex flex-col gap-2 text-left">
+              <span className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">Sexo</span>
+              <select value={sexo} onChange={(e) => setSexo(e.target.value)} className="w-full border-2 border-[#111111] bg-white/45 px-5 py-4 font-['EB_Garamond'] text-[22px] font-medium text-[#111111]">
+                <option value="" disabled>Seleccioná una opción</option>
+                <option value="mujer">Mujer</option>
+                <option value="hombre">Hombre</option>
+                <option value="no_especifico">No me identifico con ningún género</option>
+              </select>
+            </label>
 
+            <label className="relative flex flex-col gap-2 text-left">
+              <span className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">Lugar de nacimiento</span>
+              <input type="text" value={lugar} onChange={(e) => { setLugar(e.target.value); setCoords(null) }} placeholder="Escribí tu ciudad" className="w-full border-2 border-[#111111] bg-white/45 px-5 py-4 font-['EB_Garamond'] text-[22px] font-medium text-[#111111] placeholder:text-[#111111]/40" />
+              {/* lista de ciudades del buscador, ahora más legible */}
+              {sugerencias.length > 0 && (
+                   <ul className="mt-1 max-h-72 w-full overflow-auto border-2 border-[#111111] bg-[#f3f1ea]">
+                  {sugerencias.map((s) => (
+                    <li key={s.place_id} onClick={() => elegirCiudad(s)} className="cursor-pointer border-b border-[#111111]/20 px-4 py-3 font-['EB_Garamond'] text-[17px] text-[#111111] hover:bg-[#111111] hover:text-[#f3f1ea]">
+                      {s.display_name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </label>
+
+            <button type="submit" className="mt-2 w-full bg-[#111111] px-7 py-4 font-['Inter'] text-[13px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">ver mi carta</button>
+          </form>
+
+          {aviso && (
+            <div className="mt-2 w-full max-w-[440px] self-center border-2 border-[#111111] bg-[#e7e4da]/70 px-5 py-3 text-center font-['Inter'] text-[13px] font-semibold uppercase tracking-[1px] text-[#111111]">
+              {aviso}
+            </div>
+          )}
+
+                  {mostrar && (
+          <div ref={resultadoRef} className="mt-8 w-full max-w-[620px] self-center text-left">
             {sesion ? (
-              // con sesión: se muestra el resto de la carta, sin bloqueo
-              <p className="mt-5 font-['EB_Garamond'] text-[16px] leading-relaxed text-[#111111]">
-                Tu ascendente revela el filtro con el que ves la vida. Venus y Marte describen cómo amás y cómo actuás. La casa dominante concentra la energía de este período y marca hacia dónde conviene mover tu atención.
-              </p>
-            ) : (
-              // sin sesión: la parte de abajo queda borrosa, con el candado para ingresar
-              <div className="relative mt-5 overflow-hidden border border-[#111111]/40">
-                <p className="select-none p-5 font-['EB_Garamond'] text-[16px] leading-relaxed text-[#111111] blur-[5px]">
-                  Tu ascendente revela el filtro con el que ves la vida. Venus y Marte describen cómo amás y cómo actuás. La casa dominante concentra la energía de este período y marca hacia dónde conviene mover tu atención.
-                </p>
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#e7e4da]/40 backdrop-blur-[2px]">
-                  <div className="font-['Inter'] text-[11px] font-semibold uppercase tracking-[2px] text-[#111111]">Carta completa</div>
-                  <Link to="/ingreso" className="bg-[#111111] px-6 py-3 font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">Ingresar para ver más</Link>
+              cargando ? (
+                <p className="font-['EB_Garamond'] text-[24px] text-[#111111]">Generando tu carta…</p>
+              ) : secciones.length > 0 ? (
+                <div>
+                  {/* la "página" del capítulo actual */}
+                  <div className="relative overflow-hidden border-2 border-[#111111]">
+                    <img src={mar} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <div className="absolute inset-0 bg-[#e7e4da]/85" />
+                    <div className="relative max-h-[58vh] overflow-y-auto p-8">
+                      <div className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">
+                        Capítulo {indice + 1} de {secciones.length}
+                      </div>
+                      <h3 className="mt-2 font-['Cormorant_Garamond'] text-[32px] leading-tight text-[#111111]">
+                        {secciones[indice].titulo}
+                      </h3>
+                      <p className="mt-4 whitespace-pre-line font-['EB_Garamond'] text-[22px] leading-relaxed text-[#111111]">
+                        {secciones[indice].cuerpo}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* navegación entre capítulos */}
+                  <div className="mt-4 flex items-center justify-between">
+                    <button type="button" onClick={() => setIndice((i) => Math.max(0, i - 1))} disabled={indice === 0}
+                      className="border-2 border-[#111111] px-5 py-2 font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111] transition disabled:opacity-25">
+                      Anterior
+                    </button>
+                    <div className="flex gap-2">
+                      {secciones.map((_, i) => (
+                        <span key={i} className={`h-2 w-2 rounded-full ${i === indice ? 'bg-[#111111]' : 'bg-[#111111]/30'}`} />
+                      ))}
+                    </div>
+                    <button type="button" onClick={() => setIndice((i) => Math.min(secciones.length - 1, i + 1))} disabled={indice === secciones.length - 1}
+                      className="border-2 border-[#111111] px-5 py-2 font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111] transition disabled:opacity-25">
+                      Siguiente
+                    </button>
+                  </div>
                 </div>
+              ) : null
+            ) : (
+              // sin sesión: adelanto + candado para ingresar
+              <div className="border-2 border-[#111111] bg-white/45 p-8 backdrop-blur-sm">
+                <div className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">Adelanto de tu carta</div>
+                <p className="mt-4 font-['EB_Garamond'] text-[24px] leading-relaxed text-[#111111]">
+                  Tu carta se arma con las posiciones reales de los astros en tu nacimiento: el Sol, la Luna, el ascendente y los planetas. Ingresá para leerla completa, dividida en capítulos.
+                </p>
+                <Link to="/ingreso" className="mt-5 inline-block bg-[#111111] px-6 py-3 font-['Inter'] text-[13px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">Ingresar para ver más</Link>
               </div>
             )}
           </div>
         )}
+
+          
  
       </div>
     </div>
