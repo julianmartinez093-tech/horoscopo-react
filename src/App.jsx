@@ -175,12 +175,12 @@ function App() {
       </div>
 
       <div className="relative z-[4] flex min-h-screen flex-col px-6 pt-10 pb-14 text-[#111111] md:px-20">
-        <div className="flex items-center justify-center gap-4 text-base font-bold tracking-[6px]">
-          <span>✦</span><span>★ ★ ★</span><span>✦</span>
+      <div className="flex items-center justify-center gap-5 text-[22px]">
+          <span>☾</span><span>☽</span><span>☾</span>
         </div>
 
       
-        <nav className="mt-2 flex items-center justify-end gap-3 font-['Inter'] uppercase tracking-[2px]">
+                <nav className="mt-2 flex flex-wrap items-center justify-center gap-2 font-['Inter'] uppercase tracking-[2px] md:justify-end md:gap-3">
           <span className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Inicio</span>
           <span className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Signos</span>
           <span className="cursor-pointer rounded-full border border-[#111111] bg-[#e7e4da]/40 px-5 py-2 backdrop-blur-sm text-[15px] font-semibold transition hover:bg-[#111111] hover:text-[#e7e4da]">Diario</span>
@@ -210,7 +210,7 @@ function App() {
           <div className="absolute right-0 top-[38%] hidden font-['Inter'] text-[11px] font-semibold tracking-[3px] [writing-mode:vertical-rl] md:block">07°40'57.4"E</div>
         </div>
 
-        <h1 className="mt-2 text-center font-['Cormorant_Garamond'] font-semibold uppercase leading-[0.8] tracking-[8px]" style={{ fontSize: 'clamp(56px,13vw,150px)' }}>zodiaco</h1>
+                <h1 className="mt-2 text-center font-['Cormorant_Garamond'] font-semibold uppercase leading-[0.8] tracking-[4px] md:tracking-[8px]" style={{ fontSize: 'clamp(56px,13vw,150px)' }}>zodiaco</h1>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2 text-[26px] md:gap-[18px]">
           {GLIFOS.map((g, i) => (<span key={i} className="cursor-pointer transition hover:-translate-y-0.5 hover:opacity-50">{g}</span>))}
@@ -286,14 +286,14 @@ function App() {
                   <div className="relative overflow-hidden border-2 border-[#111111]">
                     <img src={mar} alt="" className="absolute inset-0 h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-[#e7e4da]/85" />
-                    <div className="relative max-h-[58vh] overflow-y-auto p-8">
+                    <div className="relative max-h-[58vh] overflow-y-auto p-5 md:p-8">
                       <div className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">
                         Capítulo {indice + 1} de {secciones.length}
                       </div>
-                      <h3 className="mt-2 font-['Cormorant_Garamond'] text-[32px] leading-tight text-[#111111]">
+                      <h3 className="mt-2 font-['Cormorant_Garamond'] text-[24px] leading-tight text-[#111111] md:text-[32px]">
                         {secciones[indice].titulo}
                       </h3>
-                      <p className="mt-4 whitespace-pre-line font-['EB_Garamond'] text-[22px] leading-relaxed text-[#111111]">
+                      <p className="mt-4 whitespace-pre-line font-['EB_Garamond'] text-[19px] leading-relaxed text-[#111111] md:text-[22px]">
                         {secciones[indice].cuerpo}
                       </p>
                     </div>
