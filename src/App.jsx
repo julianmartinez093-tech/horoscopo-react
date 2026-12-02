@@ -215,7 +215,9 @@ function App() {
         <div className="mt-5 flex flex-wrap justify-center gap-2 text-[26px] md:gap-[18px]">
           {GLIFOS.map((g, i) => (<span key={i} className="cursor-pointer transition hover:-translate-y-0.5 hover:opacity-50">{g}</span>))}
         </div>
-                  
+
+        {sesion ? (
+        <>
         <form onSubmit={pedirCarta} className="mt-8 flex w-full max-w-[440px] flex-col items-stretch gap-5 self-center">
             <label className="flex flex-col gap-2 text-left">
               <span className="font-['Inter'] text-[12px] font-semibold uppercase tracking-[2px] text-[#111111]">Fecha de nacimiento</span>
@@ -258,6 +260,18 @@ function App() {
           {aviso && (
             <div className="mt-2 w-full max-w-[440px] self-center border-2 border-[#111111] bg-[#e7e4da]/70 px-5 py-3 text-center font-['Inter'] text-[13px] font-semibold uppercase tracking-[1px] text-[#111111]">
               {aviso}
+            </div>
+          )}
+
+                    </>
+          ) : (
+            <div className="mt-8 flex w-full max-w-[480px] flex-col items-center gap-6 self-center text-center">
+              <p className="font-['EB_Garamond'] text-[24px] leading-relaxed text-[#111111]">
+                Conocé tu carta natal: el mapa del cielo en el instante exacto de tu nacimiento, calculado con las posiciones reales de los astros y leído en capítulos.
+              </p>
+              <Link to="/ingreso" className="bg-[#111111] px-7 py-[13px] font-['Inter'] text-[13px] font-semibold uppercase tracking-[2px] text-[#f3f1ea] transition hover:bg-black">
+                Crear mi carta
+              </Link>
             </div>
           )}
 
